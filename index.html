@@ -29,7 +29,7 @@
         <a href="#livros">Livros</a>
         <a href="#instagram" data-instagram-nav hidden>Instagram</a>
         <a href="#contato">Contato</a>
-        <a class="nav-feature" href="#livros" data-book-shortcut>Ver os livros</a>
+        <a class="nav-feature" href="#ebook">Ver o e-book</a>
       </nav>
     </div>
   </header>
@@ -154,25 +154,59 @@
           <div class="gallery" data-gallery="oficina" hidden aria-label="Registros da oficina"></div>
         </article>
 
-        <div class="practice" data-practice hidden>
-          <h3>Registros de Sofia</h3>
-          <div class="gallery" data-gallery="registros"></div>
-        </div>
+        <section class="practice" data-practice aria-labelledby="registros-titulo" hidden>
+          <div class="practice-heading">
+            <h3 id="registros-titulo">Registros de Sofia</h3>
+            <div class="practice-controls" data-practice-controls hidden>
+              <button class="button button-outline" type="button" aria-controls="registros-fotos" data-slide="-1">Anterior</button>
+              <button class="button button-outline" type="button" aria-controls="registros-fotos" data-slide="1">Próxima</button>
+            </div>
+          </div>
+          <div class="gallery practice-track" id="registros-fotos" data-gallery="registros" role="group" aria-label="Carrossel de fotos"></div>
+        </section>
       </div>
     </section>
 
     <section class="books section" id="livros" aria-labelledby="livros-titulo">
       <div class="wrap">
         <div class="section-heading">
-          <p class="eyebrow"><span class="seed" aria-hidden="true"></span>Textos e livros</p>
           <h2 id="livros-titulo">Livros e escrita</h2>
         </div>
-        <article id="ebook" class="book-offer" data-book-offer hidden aria-labelledby="ebook-titulo"></article>
+        <article id="ebook" class="book-offer" aria-labelledby="ebook-titulo">
+          <div class="book-offer-content">
+            <h3 id="ebook-titulo">E-book para download</h3>
+            <p class="book-title" data-book-title hidden></p>
+            <p class="book-description" data-book-description hidden></p>
+            <div class="book-access">
+              <a class="button book-download" data-book-download aria-describedby="ebook-acesso" hidden>Comprar e baixar na Hotmart</a>
+              <p id="ebook-acesso">Link de acesso pela Hotmart em preparação.</p>
+            </div>
+          </div>
+          <div class="book-art" data-book-art>
+            <div class="book-art-placeholder" aria-hidden="true"><span class="book-file-icon"></span></div>
+          </div>
+        </article>
+        <h3 class="book-catalog-title">Outros livros para download</h3>
         <ul class="book-list">
-          <li><h3>Mente Semente: A Jornada do Cultivo</h3></li>
-          <li><h3>365 Sementes Diárias: Para plantar, cultivar e florescer</h3><p>Reflexões de atenção plena</p></li>
-          <li><h3>A Geografia do Lado de Dentro</h3></li>
-          <li><h3>21 dias de presença</h3></li>
+          <li data-book-id="jornada-do-cultivo">
+            <h4>Mente Semente: A Jornada do Cultivo</h4>
+            <p class="book-file-status" data-book-file-status>Download em preparação</p>
+          </li>
+          <li data-book-id="365-sementes-diarias">
+            <div>
+              <h4>365 Sementes Diárias: Para plantar, cultivar e florescer</h4>
+              <p>Reflexões de atenção plena</p>
+            </div>
+            <p class="book-file-status" data-book-file-status>Download em preparação</p>
+          </li>
+          <li data-book-id="geografia-do-lado-de-dentro">
+            <h4>A Geografia do Lado de Dentro</h4>
+            <p class="book-file-status" data-book-file-status>Download em preparação</p>
+          </li>
+          <li data-book-id="21-dias-de-presenca">
+            <h4>21 dias de presença</h4>
+            <p class="book-file-status" data-book-file-status>Download em preparação</p>
+          </li>
         </ul>
       </div>
     </section>

@@ -60,8 +60,17 @@ window.menteSemente = {
     hotmart: "",
   },
 
+  // Caminho do arquivo em assets/ ou URL HTTPS direta de cada livro.
+  livros: {
+    "jornada-do-cultivo": "",
+    "365-sementes-diarias": "",
+    "geografia-do-lado-de-dentro": "",
+    "21-dias-de-presenca": "",
+  },
+
   instagram: {
-    perfil: "",
+    perfil: "https://www.instagram.com/sofiamariasmentesemente/",
+    feedFotos: "", // URL pública do feed JSON. Veja o formato no README.
     publicacoes: [
       // { titulo: "Título do post ou do Reels", url: "https://www.instagram.com/p/…/", capa: { src: "assets/publicacao.jpg", alt: "Descrição da imagem" } },
     ],

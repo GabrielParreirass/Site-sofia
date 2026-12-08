@@ -202,33 +202,161 @@ function renderGalleries() {
   }
 }
 
+function setupPracticeCarousel() {
+  const section = select("[data-practice]");
+  const gallery = section.querySelector(".practice-track");
+  const controls = section.querySelector("[data-practice-controls]");
+  const previous = controls.querySelector('[data-slide="-1"]');
+  const next = controls.querySelector('[data-slide="1"]');
+
+  function updateControls() {
+    const lastPosition = gallery.scrollWidth - gallery.clientWidth;
+    controls.hidden = lastPosition <= 2;
+    gallery.tabIndex = controls.hidden ? -1 : 0;
+    previous.setAttribute("aria-disabled", String(gallery.scrollLeft <= 2));
+    next.setAttribute("aria-disabled", String(gallery.scrollLeft >= lastPosition - 2));
+  }
+
+  function move(direction) {
+    const [first, second] = gallery.children;
+    if (!second) return;
+    const step = second.offsetLeft - first.offsetLeft;
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    gallery.scrollBy({ left: direction * step, behavior });
+    updateControls();
+  }
+
+  controls.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-slide]");
+    if (button?.getAttribute("aria-disabled") === "false") move(Number(button.dataset.slide));
+  });
+  gallery.addEventListener("keydown", (event) => {
+    if (event.target !== gallery) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    move(event.key === "ArrowLeft" ? -1 : 1);
+  });
+  gallery.addEventListener("scroll", updateControls, { passive: true });
+  new ResizeObserver(updateControls).observe(gallery);
+  updateControls();
+  return updateControls;
+}
+
+async function renderPracticeInstagram(updateControls) {
+  const section = select("[data-practice]");
+  const gallery = section.querySelector(".practice-track");
+  const localPhotos = [...gallery.children];
+
+  function refreshGallery() {
+    section.hidden = !gallery.childElementCount;
+    gallery.hidden = section.hidden;
+    updateControls();
+  }
+
+  function showPhotos(posts) {
+    const photos = [];
+    const seen = new Set();
+
+    for (const post of posts) {
+      if (photos.length === 12) break;
+      const href = instagramUrl(post?.url, true);
+      if (!href || !new URL(href).pathname.startsWith("/p/")) continue;
+      const postPath = new URL(href).pathname.replace(/\/$/, "");
+      if (seen.has(postPath)) continue;
+      const image = imageFor(post?.capa);
+      if (!image) continue;
+
+      seen.add(postPath);
+      image.alt ||= clean(post.titulo) || "Foto publicada por Sofia no Instagram";
+      const item = element("figure");
+      const link = linkFor("", href, "");
+      link.setAttribute("aria-label", image.alt + ". Ver publicação no Instagram");
+      link.append(image);
+      item.append(link);
+
+      image.addEventListener("error", () => {
+        if (!gallery.contains(item)) return;
+        item.remove();
+        if (!gallery.childElementCount) gallery.append(...localPhotos);
+        refreshGallery();
+      }, { once: true });
+      photos.push(item);
+    }
+
+    if (!photos.length) return;
+    gallery.replaceChildren(...photos);
+    refreshGallery();
+  }
+
+  showPhotos(content.instagram.publicacoes);
+  const endpoint = clean(content.instagram.feedFotos);
+  if (!endpoint) return;
+
+  try {
+    const feed = new URL(endpoint, document.baseURI);
+    const isLocalPreview = feed.protocol === "http:" && feed.origin === location.origin;
+    if (!httpsUrl(feed.href) && !isLocalPreview) return;
+    const response = await fetch(feed, { credentials: "omit", signal: AbortSignal.timeout(5000) });
+    if (!response.ok) return;
+    const posts = await response.json();
+    if (Array.isArray(posts) && !section.contains(document.activeElement) && !gallery.scrollLeft) {
+      showPhotos(posts);
+    }
+  } catch {
+    // Preserve as fotos disponíveis se o feed estiver fora do ar.
+  }
+}
+
 function renderBook() {
   const book = content.ebook;
   const title = clean(book.titulo);
   const description = clean(book.descricao);
-  const cover = imageFor(book.capa);
-  if (!title || !description || !cover) return;
-  if (!cover.alt) cover.alt = "Capa de " + title;
+  const titleField = select("[data-book-title]");
+  titleField.textContent = title;
+  titleField.hidden = !title;
+  const descriptionField = select("[data-book-description]");
+  descriptionField.textContent = description;
+  descriptionField.hidden = !description;
 
-  const heading = element("h3", "", title);
-  heading.id = "ebook-titulo";
-  const details = element("div");
-  details.append(element("p", "eyebrow", "E-book"), heading, element("p", "", description));
-  const checkout = httpsUrl(book.hotmart, ["hotmart.com", "hotm.art"]);
-  if (checkout && checkout.pathname !== "/") {
-    details.append(linkFor("Comprar na Hotmart", checkout.href, "button button-primary"));
+  const cover = imageFor(book.capa);
+  if (cover) {
+    cover.alt ||= title ? "Capa de " + title : "Capa do e-book";
+    const art = select("[data-book-art]");
+    const placeholder = art.firstElementChild;
+    cover.addEventListener("error", () => art.replaceChildren(placeholder), { once: true });
+    art.replaceChildren(cover);
   }
 
-  const offer = select("[data-book-offer]");
-  offer.append(cover, details);
-  offer.hidden = false;
-  const shortcut = select("[data-book-shortcut]");
-  shortcut.href = "#ebook";
-  shortcut.textContent = "Ver o e-book";
-  for (const listedTitle of document.querySelectorAll(".book-list h3")) {
+  const checkout = httpsUrl(book.hotmart, ["hotmart.com", "hotm.art"]);
+  if (checkout && checkout.pathname !== "/") {
+    const download = select("[data-book-download]");
+    download.href = checkout.href;
+    download.hidden = false;
+    select("#ebook-acesso").textContent = "O download do e-book fica disponível na Hotmart após a compra.";
+  }
+
+  if (!title) return;
+  for (const listedTitle of document.querySelectorAll(".book-list h4")) {
     if (listedTitle.textContent.localeCompare(title, "pt-BR", { sensitivity: "base" }) === 0) {
-      listedTitle.parentElement.hidden = true;
+      listedTitle.closest("[data-book-id]").hidden = true;
     }
+  }
+}
+
+function renderBookDownloads() {
+  for (const item of document.querySelectorAll(".book-list [data-book-id]:not([hidden])")) {
+    const source = mediaPath(content.livros?.[item.dataset.bookId]);
+    if (!source || /^[#?]/.test(source)) continue;
+
+    const link = linkFor("Baixar livro", source, "button button-outline book-file-download");
+    const sameOrigin = link.protocol === location.protocol &&
+      (link.protocol === "file:" || link.origin === location.origin);
+    if (!sameOrigin && !httpsUrl(link.href)) continue;
+    if (sameOrigin && link.pathname === location.pathname) continue;
+
+    if (sameOrigin) link.download = "";
+    link.setAttribute("aria-label", "Baixar livro — " + item.querySelector("h4").textContent);
+    item.querySelector("[data-book-file-status]").replaceWith(link);
   }
 }
 
@@ -284,7 +412,10 @@ if (content) {
   renderImages();
   renderPoemMedia();
   renderGalleries();
+  const updatePracticeControls = setupPracticeCarousel();
+  renderPracticeInstagram(updatePracticeControls);
   renderBook();
+  renderBookDownloads();
   const profile = instagramUrl(content.instagram.perfil, false);
   renderInstagram(profile);
   renderContact(profile);
